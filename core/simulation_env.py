@@ -89,6 +89,58 @@ class SimulationEnvironment:
         self.ATTACK_SHORT = 2
         
         self.reset()
+        
+        # 为每个UAV设置正确的类型
+        self._assign_uav_types()
+    
+    def _assign_uav_types(self):
+        """为每个UAV分配正确的类型，基于智能体管理器中的智能体类型"""
+        # 为红方UAV分配类型
+        for i, uav in enumerate(self.battle_env.RUAVs):
+            if i < len(self.agent_manager.red_agents):
+                agent_class_name = self.agent_manager.red_agents[i].__class__.__name__
+                uav.uav_type = self._map_agent_class_to_uav_type(agent_class_name, 'red')
+            else:
+                uav.uav_type = 'red_default'
+        
+        # 为蓝方UAV分配类型  
+        for i, uav in enumerate(self.battle_env.BUAVs):
+            if i < len(self.agent_manager.blue_agents):
+                agent_class_name = self.agent_manager.blue_agents[i].__class__.__name__
+                uav.uav_type = self._map_agent_class_to_uav_type(agent_class_name, 'blue')
+            else:
+                uav.uav_type = 'blue_default'
+    
+    def _map_agent_class_to_uav_type(self, agent_class_name: str, team: str) -> str:
+        """将智能体类名映射到UAV类型"""
+        # 首先检查是否已经是UAV类型（直接从配置文件中的agent_type字段）
+        if agent_class_name.startswith(('red_', 'blue_')):
+            return agent_class_name
+        
+        # 否则按照智能体类名进行映射
+        if team == 'red':
+            mapping = {
+                "FormationAgent": "red_leader",
+                "TacticalAgent": "red_scout",  # TacticalAgent通常用作侦察机
+                "AggressorAgent": "red_aggressor",
+                "SupportAgent": "red_support",
+                "RedLeaderAgent": "red_leader",
+                "RedScoutAgent": "red_scout", 
+                "RedAggressorAgent": "red_aggressor",
+                "RedSupportAgent": "red_support"
+            }
+        else:  # blue
+            mapping = {
+                "InterceptorAgent": "blue_interceptor",
+                "GuardAgent": "blue_guard",
+                "DefenderAgent": "blue_defender",
+                "TacticalAgent": "blue_scout",  # 蓝方的TacticalAgent也可能是侦察机
+                "BlueInterceptorAgent": "blue_interceptor",
+                "BlueGuardAgent": "blue_guard",
+                "BlueDefenderAgent": "blue_defender"
+            }
+        
+        return mapping.get(agent_class_name, f"{team}_default")
     
     def reset(self):
         """重置环境"""

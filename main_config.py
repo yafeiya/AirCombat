@@ -80,6 +80,12 @@ def apply_initial_positions(env, battle_config):
             uav.attack_angle = uav_config.attack_angle
             uav.speed_max = uav_config.speed_max
             uav.speed_min = uav_config.speed_min
+            
+            # 设置UAV类型（从配置文件中的agent_type）
+            uav.uav_type = uav_config.agent_type
+            
+            # 设置UAV类型（从配置文件中的agent_type）
+            uav.uav_type = uav_config.agent_type
     
     # 设置蓝方UAV初始位置
     for i, (uav, uav_config) in enumerate(zip(env.battle_env.BUAVs, battle_config.blue_team.uav_configs)):
@@ -99,6 +105,9 @@ def apply_initial_positions(env, battle_config):
             uav.attack_angle = uav_config.attack_angle
             uav.speed_max = uav_config.speed_max
             uav.speed_min = uav_config.speed_min
+            
+            # 设置UAV类型（从配置文件中的agent_type）
+            uav.uav_type = uav_config.agent_type
 
 def get_args():
     parser = argparse.ArgumentParser("基于配置文件的UAV仿真")

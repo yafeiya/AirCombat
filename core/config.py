@@ -289,12 +289,27 @@ def config_to_args(config: BattleConfig) -> argparse.Namespace:
         args.s_missile_num = red_uav.s_missile_num
         args.l_missile_range = red_uav.l_missile_range
         args.s_missile_range = red_uav.s_missile_range
+        # 添加agent_type传递 - 将智能体类名映射到UAV类型
+        args.agent_type = map_agent_to_uav_type(red_uav.agent_type)
     
     # 其他参数
     args.roll_max = 1.047  # pi/3
     args.roll_min = -1.047
     
     return args
+
+def map_agent_to_uav_type(agent_type: str) -> str:
+    """将智能体类名映射到UAV类型"""
+    mapping = {
+        "FormationAgent": "red_leader",
+        "TacticalAgent": "red_scout",
+        "AggressorAgent": "red_aggressor", 
+        "SupportAgent": "red_support",
+        "InterceptorAgent": "blue_interceptor",
+        "GuardAgent": "blue_guard",
+        "DefenderAgent": "blue_defender"
+    }
+    return mapping.get(agent_type, "default")
 
 if __name__ == "__main__":
     # 创建并保存默认配置文件
