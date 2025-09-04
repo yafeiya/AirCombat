@@ -1,0 +1,1 @@
+python main_config.py --config .\conf\red_aggressor_demo.conf --max-episode-len 200

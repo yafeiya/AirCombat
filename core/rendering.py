@@ -248,6 +248,7 @@ class FilledPolygon(Geom):
         Geom.__init__(self)
         self.v = v
     def render1(self):
+        # 渲染填充多边形
         if   len(self.v) == 4 : glBegin(GL_QUADS)
         elif len(self.v)  > 4 : glBegin(GL_POLYGON)
         else: glBegin(GL_TRIANGLES)
@@ -255,12 +256,8 @@ class FilledPolygon(Geom):
             glVertex3f(p[0], p[1],0)  # draw each vertex
         glEnd()
 
-        color = (self._color.vec4[0] * 0.5, self._color.vec4[1] * 0.5, self._color.vec4[2] * 0.5, self._color.vec4[3] * 0.5)
-        glColor4f(*color)
-        glBegin(GL_LINE_LOOP)
-        #for p in self.v:
-         #   glVertex3f(p[0], p[1],0)  # draw each vertex
-        glEnd()
+        # 注意：不再在这里修改OpenGL颜色状态，避免颜色污染
+        # 原来的边框绘制代码被注释掉了，所以这里也不需要修改颜色
 
 def make_UAV(radius=10, res=30, filled=True, uav_type="default"):
     """

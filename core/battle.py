@@ -86,11 +86,13 @@ class Battle(object):
             UAV.id = i
             if i < args.num_RUAVs:
                 UAV.enemy = False
-                UAV.color = np.array([1, 0, 0])
+                UAV.color = np.array([1, 0, 0])  # 红方：红色
+                UAV.original_color = (1, 0, 0)   # 保存原始颜色，防止意外修改
                 self.RUAVs.append(UAV)
             else:
                 UAV.enemy = True
-                UAV.color = np.array([0, 0, 1])
+                UAV.color = np.array([0, 0, 1])  # 蓝方：蓝色
+                UAV.original_color = (0, 0, 1)   # 保存原始颜色，防止意外修改
                 self.BUAVs.append(UAV)
         self.viewer = None
         # 动作空间配置
@@ -658,17 +660,26 @@ class Battle(object):
         if self.render_geoms is None:
             self.render_geoms = []
             self.render_geoms_xform = []
+            # 为每个UAV单独跟踪其几何对象
+            self.uav_geom_mapping = []  # 存储每个UAV的几何对象索引范围
+            
             for UAV in self.UAVs:
+                uav_geoms_start = len(self.render_geoms)  # 记录这个UAV的几何对象开始索引
+                
                 xform = rendering.Transform()
-                for x in rendering.make_UAV(UAV.size):
-                    x.set_color(*UAV.color)
+                # 创建UAV主体几何对象
+                for x in rendering.make_UAV(UAV.size, uav_type="default"):
+                    # 使用UAV的原始颜色，确保颜色一致性
+                    x.set_color(*UAV.original_color)
                     x.add_attr(xform)
                     self.render_geoms.append(x)
                     self.render_geoms_xform.append(xform)
+                
                 # render detect range (only for scout UAVs)
                 if 'scout' in UAV.uav_type.lower():
                     circle = rendering.make_circle(radius=0.5*UAV.detect_range, filled=False)
-                    circle.set_color(*UAV.color, 0.2)
+                    # 探测圆圈使用半透明的UAV原始颜色
+                    circle.set_color(*UAV.original_color, 0.2)  # 半透明
                     circle.add_attr(xform)
                     self.render_geoms.append(circle)
                     self.render_geoms_xform.append(xform)
@@ -684,27 +695,32 @@ class Battle(object):
                     sector.set_color(1.0, 0.7, 0.7, 0.3)  # 更浅的红色，与纯红色UAV形成对比
                 sector.add_attr(xform)
                 self.render_geoms.append(sector)
-                self.render_geoms_xform.append(xform)
+                self.render_geoms_xform.append(xform)               
+                uav_geoms_end = len(self.render_geoms)  # 记录这个UAV的几何对象结束索引
+                self.uav_geom_mapping.append((uav_geoms_start, uav_geoms_end))  # 存储索引范围
             self.viewer.geoms = []
             for geom in self.render_geoms:
                 self.viewer.add_geom(geom)
         results = []
         self.viewer.set_bounds(-1, +1, -1, +1)
         for i, UAV in enumerate(self.UAVs):
-            idx_ratio = len(self.render_geoms) // self.num_UAVs
-            for idx in range(idx_ratio):
+            # 使用精确的几何对象映射，避免索引错误
+            geom_start, geom_end = self.uav_geom_mapping[i]
+            
+            for geom_idx in range(geom_start, geom_end):
                 if UAV.death:
                     # 将阵亡UAV移到屏幕外，完全隐藏
-                    self.render_geoms_xform[idx_ratio * i + idx].set_translation(-100, -100)
-                    # 可以设置透明度为0来完全隐藏
-                    if hasattr(self.render_geoms[idx_ratio * i + idx], 'set_color'):
-                        self.render_geoms[idx_ratio * i + idx].set_color(0.5, 0.5, 0.5, 0.2)  # 半透明灰色
+                    self.render_geoms_xform[geom_idx].set_translation(-100, -100)
+                    # 设置为半透明灰色，但不影响其他UAV
+                    geom = self.render_geoms[geom_idx]
+                    if hasattr(geom, 'set_color') and not (hasattr(geom, '_is_attack_sector') and geom._is_attack_sector):
+                        geom.set_color(0.5, 0.5, 0.5, 0.2)  # 半透明灰色
                 else:
                     # 存活UAV正常显示
-                    self.render_geoms_xform[idx_ratio * i + idx].set_translation(*UAV.pos)
-                    self.render_geoms_xform[idx_ratio * i + idx].set_rotation(UAV.yaw)
+                    self.render_geoms_xform[geom_idx].set_translation(*UAV.pos)
+                    self.render_geoms_xform[geom_idx].set_rotation(UAV.yaw)
                     # 恢复正常颜色，但跳过攻击扇形
-                    geom = self.render_geoms[idx_ratio * i + idx]
+                    geom = self.render_geoms[geom_idx]
                     if hasattr(geom, 'set_color'):
                         # 如果是攻击扇形，保持其自定义颜色
                         if hasattr(geom, '_is_attack_sector') and geom._is_attack_sector:
@@ -714,8 +730,8 @@ class Battle(object):
                             else:  # 红方
                                 geom.set_color(1.0, 0.7, 0.7, 0.3)
                         else:
-                            # 其他几何体使用UAV的标准颜色
-                            geom.set_color(*UAV.color)
+                            # 其他几何体使用UAV的原始颜色，确保颜色不被污染
+                            geom.set_color(*UAV.original_color)
         
         # 绘制攻击线
         self._render_attack_lines()
